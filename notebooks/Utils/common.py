@@ -383,8 +383,8 @@ def basePath():
 
 
 def create_schema():
-    df = spark.sql(f'CREATE DATABASE IF NOT EXISTS {json_["analysis_schema_name"]}')
-    df = spark.sql(f'CREATE DATABASE IF NOT EXISTS {json_["intermediate_schema"]}')
+    df = spark.sql(f'CREATE SCHEMA IF NOT EXISTS {json_["analysis_schema_name"]}')
+    df = spark.sql(f'CREATE SCHEMA IF NOT EXISTS {json_["intermediate_schema"]}')
     df = spark.sql(
         f"""CREATE TABLE IF NOT EXISTS {json_["analysis_schema_name"]}.run_number_table (
                         runID BIGINT GENERATED ALWAYS AS IDENTITY,

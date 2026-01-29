@@ -61,17 +61,13 @@ json_ = {
 
 # COMMAND ----------
 
-intermediate_schema_name = (
-    f"{json_['analysis_schema_name'].split('.')[0]}.intermediate_schema"
-    if '.' in json_['analysis_schema_name']
-    else "hive_metastore.intermediate_schema"
-)
-json_.update(
-    {
-        "intermediate_schema" : intermediate_schema_name
-    }
+if "." not in json_["analysis_schema_name"]:
+    raise Exception("analysis_schema_name must be 'catalog.schema' when using Unity Catalog")
 
-)
+catalog_name = json_["analysis_schema_name"].split(".")[0]
+intermediate_schema_name = f"{catalog_name}.intermediate_schema"
+
+json_.update({"intermediate_schema": intermediate_schema_name})
 
 # COMMAND ----------
 
@@ -172,7 +168,7 @@ loggr = LoggingUtils.get_logger()
 
 # COMMAND ----------
 
-#spark.sql(f"DROP DATABASE IF EXISTS {json_['intermediate_schema']} CASCADE")
+#spark.sql(f"DROP SCHEMA IF EXISTS {json_['intermediate_schema']} CASCADE")
 
 # COMMAND ----------
 

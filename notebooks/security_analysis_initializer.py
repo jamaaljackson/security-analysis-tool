@@ -54,4 +54,4 @@ for notebook, timeout in notebooks:
 
 # COMMAND ----------
 
-spark.sql(f"DROP DATABASE IF EXISTS {json_['intermediate_schema']} CASCADE")
+spark.sql(f"DROP SCHEMA IF EXISTS {json_['intermediate_schema']} CASCADE")
