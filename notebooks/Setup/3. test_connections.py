@@ -71,33 +71,51 @@ def test_connection(jsonarg, accounts_test=False):
 
 # COMMAND ----------
 
-#master account connectionn test.
-ret_tuple = test_connection(json_, True)
-if ret_tuple[1]==False:
-  loggr.info("\033[1mUnsuccessful Account connection. Verify credentials.\033[1m") 
-  dbutils.notebook.exit("Unsuccessful account connection. Verify credentials.")
+# master account connection test (skip when running workspace-only)
+if not json_.get("workspace_only", False):
+    ret_tuple = test_connection(json_, True)
+    if not ret_tuple[1]:
+        loggr.info("Unsuccessful Account connection. Verify credentials.")
+        dbutils.notebook.exit("Unsuccessful account connection. Verify credentials.")
+    else:
+        loggr.info("Account Connection successful!")
 else:
-  loggr.info("\033[1mAccount Connection successful!\033[1m")
-
-
-# COMMAND ----------
-
-dfexist = readWorkspaceConfigFile()
-dfexist.filter(dfexist.analysis_enabled==True).createOrReplaceTempView('configured_workspaces') 
+    loggr.info("Workspace-only mode enabled: skipping account-level connection test.")
 
 # COMMAND ----------
+# Build configured_workspaces view.
+if json_.get("workspace_only", False):
+    # Build a minimal one-row dataframe for the current workspace so downstream logic works.
+    from pyspark.sql import Row
+    # hostname variable was set earlier as the workspace URL
+    deployment_url = hostname.replace("https://", "").replace("http://", "")
+    current_workspace = get_context().workspaceId
 
-import json
-from dbruntime.databricks_repl_context import get_context
-#Get current workspace id
-current_workspace = get_context().workspaceId
+    # Create a Row with the fields readWorkspaceConfigFile normally provides.
+    row = Row(
+        workspace_id = current_workspace,
+        deployment_url = deployment_url,
+        workspace_name = "current_workspace",
+        workspace_status = "RUNNING",
+        sso_enabled = False,
+        scim_enabled = False,
+        vpc_peering_done = False,
+        object_storage_encrypted = False,
+        table_access_control_enabled = False,
+        analysis_enabled = True
+    )
+    dfexist = spark.createDataFrame([row])
+else:
+    dfexist = readWorkspaceConfigFile()
 
-# COMMAND ----------
+# Only keep workspaces that have analysis_enabled = True (same behavior as original)
+dfexist.filter(dfexist.analysis_enabled==True).createOrReplaceTempView('configured_workspaces')
 
-#if the analysis is happening on serverless compute let us ignore all workspaces except the current workspace
-serverless_filter=""
+# If serverless compute, filter to current workspace (existing behavior)
+serverless_filter = ""
 if is_serverless:
-    serverless_filter = " where workspace_id = '" + current_workspace + "'"
+    serverless_filter = " where workspace_id = '" + get_context().workspaceId + "'"
+
 workspacesdf = spark.sql(f"select * from `configured_workspaces` {serverless_filter}")
 display(workspacesdf)
 if len(workspacesdf.take(1))==0:
